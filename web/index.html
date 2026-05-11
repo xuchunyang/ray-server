@@ -236,12 +236,6 @@
       line-height: 1.6;
     }
 
-    .entry-content .json-key { color: var(--accent); }
-    .entry-content .json-string { color: var(--green); }
-    .entry-content .json-number { color: var(--orange); }
-    .entry-content .json-bool { color: var(--purple); }
-    .entry-content .json-null { color: var(--text-muted); }
-
     /* SQL 高亮 */
     .sql-keyword { color: var(--accent); font-weight: bold; }
     .sql-string { color: var(--green); }
@@ -365,7 +359,6 @@
 
     .auto-scroll input { cursor: pointer; }
 
-    /* 连接状态指示 */
     .status-dot {
       width: 8px;
       height: 8px;
@@ -375,7 +368,6 @@
     .status-dot.connected { background: var(--green); }
     .status-dot.disconnected { background: var(--red); }
 
-    /* 图片样式 */
     .image-container {
       display: flex;
       flex-wrap: wrap;
@@ -394,7 +386,6 @@
       transform: scale(1.02);
     }
 
-    /* 带颜色/大小的 payload 内容 */
     .content-color-green { border-left: 3px solid var(--green); }
     .content-color-orange { border-left: 3px solid var(--orange); }
     .content-color-red { border-left: 3px solid var(--red); }
@@ -406,7 +397,6 @@
     .content-size-small { font-size: 11px; }
     .content-size-large { font-size: 15px; }
 
-    /* 标签徽章 */
     .label-badge {
       display: inline-block;
       background: var(--accent-dim);
@@ -415,6 +405,96 @@
       border-radius: 10px;
       font-size: 10px;
       margin-left: 8px;
+    }
+
+    /* ===== JSON Explorer ===== */
+    .json-explorer {
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .json-node {
+      position: relative;
+    }
+
+    .json-line {
+      display: flex;
+      align-items: flex-start;
+      padding: 1px 0;
+      border-radius: 2px;
+    }
+
+    .json-line:hover {
+      background: rgba(79, 195, 247, 0.05);
+    }
+
+    .json-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      margin-right: 4px;
+      margin-top: 3px;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: 10px;
+      transition: transform 0.15s;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .json-toggle:hover {
+      color: var(--accent);
+    }
+
+    .json-toggle.expanded {
+      transform: rotate(90deg);
+    }
+
+    .json-toggle-placeholder {
+      width: 16px;
+      margin-right: 4px;
+      flex-shrink: 0;
+    }
+
+    .json-key { color: var(--accent); }
+    .json-string { color: var(--green); }
+    .json-number { color: var(--orange); }
+    .json-bool { color: var(--purple); }
+    .json-null { color: var(--text-muted); }
+    .json-bracket { color: var(--text-muted); }
+    .json-comma { color: var(--text-muted); }
+    .json-ellipsis {
+      color: var(--text-muted);
+      font-style: italic;
+      cursor: pointer;
+      padding: 0 4px;
+    }
+    .json-ellipsis:hover {
+      color: var(--accent);
+    }
+    .json-children {
+      padding-left: 20px;
+      border-left: 1px solid var(--border);
+      margin-left: 7px;
+    }
+    .json-children.hidden {
+      display: none;
+    }
+    .json-preview {
+      color: var(--text-muted);
+      font-style: italic;
+    }
+    .json-count {
+      color: var(--text-muted);
+      font-size: 10px;
+      margin-left: 4px;
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+      max-width: 100%;
     }
   </style>
 </head>
@@ -493,20 +573,16 @@
       try {
         const resp = await fetch('/api/screens');
         const data = await resp.json();
-        if (data.ok) {
-          renderScreens(data.screens);
-        }
+        if (data.ok) renderScreens(data.screens);
       } catch (e) {}
     }
 
     function renderScreens(screens) {
       const container = document.getElementById('screens');
       const html = [`<div class="screen-tab ${currentScreen === '' ? 'active' : ''}" onclick="switchScreen(this, '')">全部</div>`];
-
       for (const s of screens) {
         html.push(`<div class="screen-tab ${currentScreen === s ? 'active' : ''}" onclick="switchScreen(this, '${escapeHtml(s)}')">${escapeHtml(s)}</div>`);
       }
-
       container.innerHTML = html.join('');
     }
 
@@ -528,7 +604,6 @@
 
     function renderEntries(entries) {
       const container = document.getElementById('entries');
-
       if (!entries || entries.length === 0) {
         container.innerHTML = `
           <div class="empty-state">
@@ -538,7 +613,6 @@
           </div>`;
         return;
       }
-
       const html = [];
       for (const entry of entries) {
         html.push(renderEntry(entry));
@@ -554,12 +628,10 @@
       const typeClass = `type-${p.type}`;
       const meta = p.meta || {};
 
-      // 内容区域的额外样式
       let contentClasses = '';
       if (meta.color) contentClasses += ` content-color-${meta.color}`;
       if (meta.size) contentClasses += ` content-size-${meta.size}`;
 
-      // 标签徽章
       let labelBadge = '';
       if (meta.label) labelBadge = `<span class="label-badge">${escapeHtml(meta.label)}</span>`;
 
@@ -577,7 +649,6 @@
         default: content = renderDefault(p.content);
       }
 
-      // 生成可复制的文本
       const copyText = getCopyText(p);
 
       return `
@@ -597,33 +668,21 @@
         </div>`;
     }
 
-    // 生成可复制的纯文本
     function getCopyText(payload) {
       const content = payload.content;
       switch (payload.type) {
-        case 'log':
-          return (content.values || []).map(v => formatValue(v)).join('\n');
-        case 'json':
-          return JSON.stringify(content.value, null, 2);
-        case 'table':
-          return JSON.stringify(content.values, null, 2);
+        case 'log': return (content.values || []).map(v => formatValue(v)).join('\n');
+        case 'json': return JSON.stringify(content.value, null, 2);
+        case 'table': return JSON.stringify(content.values, null, 2);
         case 'sql':
           let sql = content.sql || '';
-          if (content.bindings && content.bindings.length) {
-            sql += '\nBindings: ' + JSON.stringify(content.bindings);
-          }
-          if (content.time_ms !== undefined) {
-            sql += `\nTime: ${content.time_ms}ms`;
-          }
+          if (content.bindings?.length) sql += '\nBindings: ' + JSON.stringify(content.bindings);
+          if (content.time_ms !== undefined) sql += `\nTime: ${content.time_ms}ms`;
           return sql;
-        case 'request':
-          return `${content.method} ${content.url}\n${JSON.stringify(content, null, 2)}`;
-        case 'response':
-          return `${content.status}\n${JSON.stringify(content, null, 2)}`;
-        case 'exception':
-          return `${content.class}: ${content.message}\n${content.file}:${content.line}`;
-        default:
-          return JSON.stringify(content, null, 2);
+        case 'request': return `${content.method} ${content.url}\n${JSON.stringify(content, null, 2)}`;
+        case 'response': return `${content.status}\n${JSON.stringify(content, null, 2)}`;
+        case 'exception': return `${content.class}: ${content.message}\n${content.file}:${content.line}`;
+        default: return JSON.stringify(content, null, 2);
       }
     }
 
@@ -633,33 +692,161 @@
         await navigator.clipboard.writeText(text);
         btn.textContent = '✅ Copied';
         btn.classList.add('copied');
-        setTimeout(() => {
-          btn.textContent = '📋 Copy';
-          btn.classList.remove('copied');
-        }, 2000);
+        setTimeout(() => { btn.textContent = '📋 Copy'; btn.classList.remove('copied'); }, 2000);
       } catch (e) {
         btn.textContent = '❌ Failed';
         setTimeout(() => { btn.textContent = '📋 Copy'; }, 2000);
       }
     }
 
-    // 渲染器：log
+    // ===== JSON Explorer =====
+
+    let nodeId = 0;
+
+    function renderJsonExplorer(data) {
+      const prefix = 'je-' + Math.random().toString(36).substr(2, 6) + '-';
+      return `<div class="json-explorer">${renderNode(data, '', true, prefix)}</div>`;
+    }
+
+    function renderNode(value, key, isLast, prefix) {
+      const id = prefix + (nodeId++);
+      const type = getType(value);
+      const comma = isLast ? '' : '<span class="json-comma">,</span>';
+
+      if (type === 'object' || type === 'array') {
+        const isArray = type === 'array';
+        const entries = isArray ? value : Object.entries(value);
+        const count = isArray ? value.length : Object.keys(value).length;
+        const bracketOpen = isArray ? '[' : '{';
+        const bracketClose = isArray ? ']' : '}';
+
+        // 空容器
+        if (count === 0) {
+          const keyHtml = key !== '' ? `<span class="json-key">"${escapeHtml(key)}"</span>: ` : '';
+          return `<div class="json-line">
+            <span class="json-toggle-placeholder"></span>
+            ${keyHtml}<span class="json-bracket">${bracketOpen}${bracketClose}</span>${comma}
+          </div>`;
+        }
+
+        // 预览（折叠时显示）
+        const preview = isArray
+          ? getArrayPreview(value)
+          : getObjectPreview(value);
+
+        const keyHtml = key !== '' ? `<span class="json-key">"${escapeHtml(key)}"</span>: ` : '';
+
+        let childrenHtml = '';
+        if (isArray) {
+          childrenHtml = value.map((item, i) => renderNode(item, '', i === value.length - 1, prefix)).join('');
+        } else {
+          const keys = Object.keys(value);
+          childrenHtml = keys.map((k, i) => renderNode(value[k], k, i === keys.length - 1, prefix)).join('');
+        }
+
+        return `<div class="json-node">
+          <div class="json-line">
+            <span class="json-toggle expanded" onclick="toggleJsonNode(this, '${id}')">▶</span>
+            ${keyHtml}<span class="json-bracket">${bracketOpen}</span>
+            <span class="json-ellipsis json-preview" id="${id}-preview" style="display:none" onclick="toggleJsonNode(this.previousElementSibling, '${id}')">${preview}</span>
+            <span class="json-count">${count} ${isArray ? 'items' : 'keys'}</span>
+          </div>
+          <div class="json-children" id="${id}">
+            ${childrenHtml}
+          </div>
+          <div class="json-line">
+            <span class="json-toggle-placeholder"></span>
+            <span class="json-bracket">${bracketClose}</span>${comma}
+          </div>
+        </div>`;
+      }
+
+      // 基本类型
+      const keyHtml = key !== '' ? `<span class="json-key">"${escapeHtml(key)}"</span>: ` : '';
+      return `<div class="json-line">
+        <span class="json-toggle-placeholder"></span>
+        ${keyHtml}${renderPrimitive(value)}${comma}
+      </div>`;
+    }
+
+    function renderPrimitive(value) {
+      if (value === null) return '<span class="json-null">null</span>';
+      if (value === undefined) return '<span class="json-null">undefined</span>';
+      if (typeof value === 'boolean') return `<span class="json-bool">${value}</span>`;
+      if (typeof value === 'number') return `<span class="json-number">${value}</span>`;
+      if (typeof value === 'string') {
+        const escaped = escapeHtml(value);
+        if (value.length > 100) {
+          return `<span class="json-string">"${escaped.substring(0, 100)}<span class="json-ellipsis" title="点击复制完整字符串" onclick="navigator.clipboard.writeText('${btoa(unescape(encodeURIComponent(value)))}')" >…</span>"</span>`;
+        }
+        return `<span class="json-string">"${escaped}"</span>`;
+      }
+      return `<span>${escapeHtml(String(value))}</span>`;
+    }
+
+    function getType(value) {
+      if (value === null) return 'null';
+      if (Array.isArray(value)) return 'array';
+      return typeof value;
+    }
+
+    function getArrayPreview(arr) {
+      const items = arr.slice(0, 3).map(v => {
+        if (v === null) return 'null';
+        if (typeof v === 'object') return Array.isArray(v) ? `[${arr.length}]` : `{…}`;
+        if (typeof v === 'string') return `"${v.substring(0, 20)}${v.length > 20 ? '…' : ''}"`;
+        return String(v);
+      });
+      return items.join(', ') + (arr.length > 3 ? ', …' : '');
+    }
+
+    function getObjectPreview(obj) {
+      const keys = Object.keys(obj).slice(0, 3);
+      return keys.join(', ') + (Object.keys(obj).length > 3 ? ', …' : '');
+    }
+
+    function toggleJsonNode(toggle, id) {
+      const children = document.getElementById(id);
+      const preview = document.getElementById(id + '-preview');
+      const isExpanded = toggle.classList.contains('expanded');
+
+      if (isExpanded) {
+        toggle.classList.remove('expanded');
+        children.classList.add('hidden');
+        if (preview) preview.style.display = '';
+      } else {
+        toggle.classList.add('expanded');
+        children.classList.remove('hidden');
+        if (preview) preview.style.display = 'none';
+      }
+    }
+
+    // ===== 渲染器 =====
+
     function renderLog(content) {
       const values = content.values || [];
+      // 如果有复杂对象，用 explorer
+      const hasComplex = values.some(v => typeof v === 'object' && v !== null);
+      if (hasComplex) {
+        return values.map(v => {
+          if (typeof v === 'object' && v !== null) {
+            return renderJsonExplorer(v);
+          }
+          return `<pre>${escapeHtml(formatValue(v))}</pre>`;
+        }).join('');
+      }
       return `<pre>${values.map(v => escapeHtml(formatValue(v))).join('\n')}</pre>`;
     }
 
-    // 渲染器：json
     function renderJson(content) {
       let html = '';
       if (content.label) {
         html += `<div class="label">${escapeHtml(content.label)}</div>`;
       }
-      html += `<pre>${syntaxHighlight(content.value)}</pre>`;
+      html += renderJsonExplorer(content.value);
       return html;
     }
 
-    // 渲染器：table
     function renderTable(content) {
       const values = content.values || [];
       if (values.length === 0) return '<pre>(empty table)</pre>';
@@ -669,31 +856,25 @@
         html += `<div class="label">${escapeHtml(content.label)}</div>`;
       }
 
-      // 处理对象数组和关联数组两种情况
       const first = values[0];
       if (first && typeof first === 'object' && !Array.isArray(first)) {
         const keys = Object.keys(first);
-        html += '<table><thead><tr>';
-        for (const k of keys) {
-          html += `<th>${escapeHtml(k)}</th>`;
-        }
+        html += '<div class="table-wrapper"><table><thead><tr>';
+        for (const k of keys) html += `<th>${escapeHtml(k)}</th>`;
         html += '</tr></thead><tbody>';
         for (const row of values) {
           html += '<tr>';
-          for (const k of keys) {
-            html += `<td>${escapeHtml(formatValue(row[k]))}</td>`;
-          }
+          for (const k of keys) html += `<td>${escapeHtml(formatValue(row[k]))}</td>`;
           html += '</tr>';
         }
-        html += '</tbody></table>';
+        html += '</tbody></table></div>';
       } else {
-        html += `<pre>${syntaxHighlight(values)}</pre>`;
+        html += renderJsonExplorer(values);
       }
 
       return html;
     }
 
-    // 渲染器：sql
     function renderSql(content) {
       let html = `<pre>${highlightSql(content.sql)}</pre>`;
       if (content.bindings && content.bindings.length > 0) {
@@ -705,24 +886,22 @@
       return html;
     }
 
-    // 渲染器：request
     function renderRequest(content) {
       const method = (content.method || 'GET').toUpperCase();
       const methodClass = `method-${method.toLowerCase()}`;
       let html = `<div><span class="http-method ${methodClass}">${method}</span><span class="http-url">${escapeHtml(content.url || '')}</span></div>`;
       if (content.headers) {
-        html += `<div class="label">Headers</div><pre>${syntaxHighlight(content.headers)}</pre>`;
+        html += `<div class="label">Headers</div>${renderJsonExplorer(content.headers)}`;
       }
       if (content.query) {
-        html += `<div class="label">Query</div><pre>${syntaxHighlight(content.query)}</pre>`;
+        html += `<div class="label">Query</div>${renderJsonExplorer(content.query)}`;
       }
       if (content.body) {
-        html += `<div class="label">Body</div><pre>${syntaxHighlight(content.body)}</pre>`;
+        html += `<div class="label">Body</div>${renderJsonExplorer(content.body)}`;
       }
       return html;
     }
 
-    // 渲染器：response
     function renderResponse(content) {
       const status = content.status || 0;
       const statusClass = getStatusClass(status);
@@ -732,15 +911,14 @@
       }
       html += '</div>';
       if (content.headers) {
-        html += `<div class="label">Headers</div><pre>${syntaxHighlight(content.headers)}</pre>`;
+        html += `<div class="label">Headers</div>${renderJsonExplorer(content.headers)}`;
       }
       if (content.body) {
-        html += `<div class="label">Body</div><pre>${syntaxHighlight(content.body)}</pre>`;
+        html += `<div class="label">Body</div>${renderJsonExplorer(content.body)}`;
       }
       return html;
     }
 
-    // 渲染器：exception
     function renderException(content) {
       let html = `<div class="exception-class">${escapeHtml(content.class || 'Exception')}</div>`;
       html += `<div class="exception-message">${escapeHtml(content.message || '')}</div>`;
@@ -757,12 +935,10 @@
       return html;
     }
 
-    // 渲染器：screen
     function renderScreen(content) {
       return `<pre>📺 切换到分组: <strong>${escapeHtml(content.name || 'default')}</strong></pre>`;
     }
 
-    // 渲染器：image
     function renderImage(content) {
       const values = content.values || [];
       let html = '';
@@ -777,12 +953,12 @@
       return html;
     }
 
-    // 渲染器：默认
     function renderDefault(content) {
-      return `<pre>${syntaxHighlight(content)}</pre>`;
+      return renderJsonExplorer(content);
     }
 
-    // 工具函数
+    // ===== 工具函数 =====
+
     function formatValue(v) {
       if (v === null) return 'null';
       if (v === undefined) return 'undefined';
@@ -811,18 +987,6 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
-    }
-
-    function syntaxHighlight(obj) {
-      const json = JSON.stringify(obj, null, 2);
-      if (!json) return '';
-      return json
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/"([^"]+)"(?=\s*:)/g, '<span class="json-key">"$1"</span>')
-        .replace(/:\s*"([^"]*)"/g, ': <span class="json-string">"$1"</span>')
-        .replace(/:\s*(\d+\.?\d*)/g, ': <span class="json-number">$1</span>')
-        .replace(/:\s*(true|false)/g, ': <span class="json-bool">$1</span>')
-        .replace(/:\s*(null)/g, ': <span class="json-null">$1</span>');
     }
 
     function highlightSql(sql) {
