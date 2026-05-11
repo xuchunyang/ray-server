@@ -117,7 +117,7 @@ curl -X POST http://localhost:23517/ \
 
 ## 配合客户端使用
 
-- [ray-think](../ray-think/) - ThinkPHP 8 客户端
+- [ray-think](https://github.com/xuchunyang/ray-think) - ThinkPHP 8 客户端
 
 ## License
 
