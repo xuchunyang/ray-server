@@ -1,0 +1,6 @@
+ray-server
+*.exe
+.idea/
+.vscode/
+*.swp
+*.swo
